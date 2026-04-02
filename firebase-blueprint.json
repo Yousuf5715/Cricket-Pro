@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Tournament": {
+      "title": "Tournament",
+      "description": "A cricket tournament containing teams and matches.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the tournament" },
+        "organizerId": { "type": "string", "description": "UID of the user who created it" },
+        "startDate": { "type": "string", "format": "date", "description": "Start date" },
+        "endDate": { "type": "string", "format": "date", "description": "End date" },
+        "location": { "type": "string", "description": "City or ground" },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed"], "description": "Current status" },
+        "overs": { "type": "number", "description": "Number of overs per match" }
+      },
+      "required": ["name", "organizerId", "status"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A team participating in a tournament.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Team name" },
+        "tournamentId": { "type": "string", "description": "ID of the tournament" },
+        "logoUrl": { "type": "string", "description": "URL to team logo" },
+        "played": { "type": "number", "description": "Matches played" },
+        "won": { "type": "number", "description": "Matches won" },
+        "lost": { "type": "number", "description": "Matches lost" },
+        "points": { "type": "number", "description": "Total points" },
+        "nrr": { "type": "number", "description": "Net Run Rate" },
+        "goals_for": { "type": "number", "description": "Total runs/goals scored" },
+        "goals_against": { "type": "number", "description": "Total runs/goals conceded" },
+        "goal_difference": { "type": "number", "description": "Difference between goals for and against" }
+      },
+      "required": ["name", "tournamentId"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "A cricket match between two teams.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string" },
+        "team1Id": { "type": "string" },
+        "team2Id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "venue": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "live", "completed"] },
+        "tossWinner": { "type": "string" },
+        "tossDecision": { "type": "string", "enum": ["bat", "bowl"] },
+        "currentInnings": { "type": "number" },
+        "score1": { "type": "object", "description": "Score of team 1" },
+        "score2": { "type": "object", "description": "Score of team 2" },
+        "strikerId": { "type": "string", "description": "ID of the current striker" },
+        "nonStrikerId": { "type": "string", "description": "ID of the current non-striker" },
+        "currentBowlerId": { "type": "string", "description": "ID of the current bowler" },
+        "result": { "type": "string" }
+      },
+      "required": ["tournamentId", "team1Id", "team2Id", "status"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "A player in a team.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "teamId": { "type": "string" },
+        "tournamentId": { "type": "string" },
+        "role": { "type": "string", "enum": ["batsman", "bowler", "all-rounder", "wicket-keeper"] },
+        "runs": { "type": "number" },
+        "wickets": { "type": "number" },
+        "photoUrl": { "type": "string" },
+        "inningsPlayed": { "type": "number" },
+        "ballsFaced": { "type": "number" },
+        "runsConceded": { "type": "number" },
+        "ballsBowled": { "type": "number" },
+        "bio": { "type": "string", "description": "Short biography of the player" }
+      },
+      "required": ["name", "teamId", "tournamentId"]
+    },
+    "Commentary": {
+      "title": "Commentary",
+      "description": "Ball-by-ball commentary for a match.",
+      "type": "object",
+      "properties": {
+        "over": { "type": "number", "description": "Over number" },
+        "ball": { "type": "number", "description": "Ball number in the over" },
+        "runs": { "type": "number", "description": "Runs scored on this ball" },
+        "isWicket": { "type": "boolean", "description": "Whether a wicket fell" },
+        "wicketType": { "type": "string", "description": "Type of wicket" },
+        "extras": { "type": "number", "description": "Extras on this ball" },
+        "extraType": { "type": "string", "description": "Type of extra (wide, no-ball, etc.)" },
+        "comment": { "type": "string", "description": "Text commentary" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["over", "ball", "runs", "isWicket"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A user profile with roles.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["superadmin", "admin", "user"] },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/tournaments": { "schema": "Tournament", "description": "List of tournaments" },
+    "/tournaments/{tournamentId}/teams": { "schema": "Team", "description": "Teams in a tournament" },
+    "/tournaments/{tournamentId}/matches": { "schema": "Match", "description": "Matches in a tournament" },
+    "/tournaments/{tournamentId}/matches/{matchId}/commentary": { "schema": "Commentary", "description": "Ball-by-ball commentary for a match" },
+    "/tournaments/{tournamentId}/players": { "schema": "Player", "description": "Players in a tournament" },
+    "/users/{userId}": { "schema": "User", "description": "User profiles" }
+  }
+}

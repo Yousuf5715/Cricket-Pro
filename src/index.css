@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Space Grotesk", sans-serif;
+
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-border: var(--brand-border);
+}
+
+:root {
+  --brand-bg: #F8FAFC;
+  --brand-surface: #FFFFFF;
+  --brand-accent: #10B981;
+  --brand-ink: #0F172A;
+  --brand-muted: #64748B;
+  --brand-border: rgba(15, 23, 42, 0.1);
+}
+
+.dark {
+  --brand-bg: #0F172A;
+  --brand-surface: #1E293B;
+  --brand-accent: #10B981;
+  --brand-ink: #F8FAFC;
+  --brand-muted: #94A3B8;
+  --brand-border: rgba(248, 250, 252, 0.1);
+}
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-brand-ink font-sans antialiased transition-colors duration-300;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-brand-surface/50 backdrop-blur-md border border-brand-border rounded-2xl shadow-xl;
+  }
+  
+  .brutal-button {
+    @apply px-6 py-3 bg-brand-accent text-brand-bg font-display font-bold uppercase tracking-wider rounded-xl hover:scale-105 transition-transform active:scale-95;
+  }
+
+  .data-grid-row {
+    @apply grid grid-cols-4 p-4 border-b border-brand-border hover:bg-brand-ink/5 transition-colors cursor-pointer;
+  }
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;500&display=swap');

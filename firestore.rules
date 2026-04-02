@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin' ||
+          (request.auth.token.email == "youali5715@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isTournamentAdmin(tournamentId) {
+      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      let tournamentData = get(/databases/$(database)/documents/tournaments/$(tournamentId)).data;
+      return isAuthenticated() && (
+        (userRole == 'admin' && (tournamentData.organizerId == request.auth.uid || (('coOrganizers' in tournamentData) && request.auth.uid in tournamentData.coOrganizers))) ||
+        userRole == 'superadmin' ||
+        (request.auth.token.email == "youali5715@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    // Validation Helpers
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidTournament(data) {
+      return hasRequiredFields(['name', 'organizerId', 'status']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.organizerId is string &&
+             data.status in ['upcoming', 'ongoing', 'completed'];
+    }
+
+    function isValidTeam(data) {
+      return hasRequiredFields(['name', 'tournamentId']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 50 &&
+             data.tournamentId is string &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() < 500)) &&
+             (!('played' in data) || data.played is number) &&
+             (!('won' in data) || data.won is number) &&
+             (!('lost' in data) || data.lost is number) &&
+             (!('points' in data) || data.points is number) &&
+             (!('nrr' in data) || data.nrr is number) &&
+             (!('goals_for' in data) || data.goals_for is number) &&
+             (!('goals_against' in data) || data.goals_against is number) &&
+             (!('goal_difference' in data) || data.goal_difference is number);
+    }
+
+    function isValidMatch(data) {
+      return hasRequiredFields(['tournamentId', 'team1Id', 'team2Id', 'status']) &&
+             data.tournamentId is string &&
+             data.team1Id is string &&
+             data.team2Id is string &&
+             data.status in ['scheduled', 'live', 'completed'] &&
+             (!('venue' in data) || (data.venue is string && data.venue.size() < 200)) &&
+             (!('tossWinner' in data) || data.tossWinner is string) &&
+             (!('tossDecision' in data) || data.tossDecision in ['bat', 'bowl']) &&
+             (!('currentInnings' in data) || data.currentInnings is number) &&
+             (!('score1' in data) || data.score1 is map) &&
+             (!('score2' in data) || data.score2 is map) &&
+             (!('strikerId' in data) || data.strikerId is string) &&
+             (!('nonStrikerId' in data) || data.nonStrikerId is string) &&
+             (!('currentBowlerId' in data) || data.currentBowlerId is string) &&
+             (!('result' in data) || data.result is string) &&
+             (!('summary' in data) || data.summary is string) &&
+             (!('highlightsUrl' in data) || data.highlightsUrl is string);
+    }
+
+    function isValidPlayer(data) {
+      return hasRequiredFields(['name', 'teamId', 'tournamentId']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 50 &&
+             data.teamId is string &&
+             data.tournamentId is string &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() < 1000));
+    }
+
+    function isValidCommentary(data) {
+      return hasRequiredFields(['over', 'ball', 'runs', 'isWicket']) &&
+             data.over is number &&
+             data.ball is number &&
+             data.runs is number &&
+             data.isWicket is bool;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Tournaments
+    match /tournaments/{tournamentId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'superadmin'] || isAdmin()) && isValidTournament(request.resource.data);
+      allow update: if isTournamentAdmin(tournamentId) && isValidTournament(request.resource.data);
+      allow delete: if isTournamentAdmin(tournamentId);
+
+      // Teams subcollection
+      match /teams/{teamId} {
+        allow read: if true;
+        allow create: if isTournamentAdmin(tournamentId) && isValidTeam(request.resource.data);
+        allow update: if isTournamentAdmin(tournamentId) && isValidTeam(request.resource.data);
+        allow delete: if isTournamentAdmin(tournamentId);
+      }
+
+      // Matches subcollection
+      match /matches/{matchId} {
+        allow read: if true;
+        allow create: if isTournamentAdmin(tournamentId) && isValidMatch(request.resource.data);
+        allow update: if isTournamentAdmin(tournamentId) && isValidMatch(request.resource.data);
+        allow delete: if isTournamentAdmin(tournamentId);
+
+        // Commentary subcollection
+        match /commentary/{commentaryId} {
+          allow read: if true;
+          allow create: if isTournamentAdmin(tournamentId) && isValidCommentary(request.resource.data);
+          allow update: if isTournamentAdmin(tournamentId) && isValidCommentary(request.resource.data);
+          allow delete: if isTournamentAdmin(tournamentId);
+        }
+      }
+
+      // Players subcollection
+      match /players/{playerId} {
+        allow read: if true;
+        allow create: if isTournamentAdmin(tournamentId) && isValidPlayer(request.resource.data);
+        allow update: if isTournamentAdmin(tournamentId) && isValidPlayer(request.resource.data);
+        allow delete: if isTournamentAdmin(tournamentId);
+      }
+    }
+    
+    // Users
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && (
+        (request.resource.data.role == 'user' && request.auth.token.email != "youali5715@gmail.com") ||
+        (request.resource.data.role == 'superadmin' && request.auth.token.email == "youali5715@gmail.com" && request.auth.token.email_verified == true)
+      );
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
